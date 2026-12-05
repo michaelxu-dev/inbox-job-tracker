@@ -1510,3 +1510,85 @@ def test_one_such_message_needs_no_number():
     """Nothing for it to collide with, and "Unknown" reads better."""
     store = {"a": _at("a", None, "Acknowledge", "2026-08-01")}
     assert _roles(store) == {"a": "Unknown"}
+
+
+# --- the job-context gate and plurals ---------------------------------------
+#
+# A rejection from Agiloft, in a real mailbox: "I apologize for the delay in
+# providing feedback. We had more applicants than expected in our first round
+# of interviews. Unfortunately, we will not be able to move forward to next
+# steps."
+#
+# The reject rules scored it 5. This gate overruled them and the mail was
+# filed Unclear at HIGH confidence - the one state nothing can reach: not the
+# applications list, not the review queue, and neither agent tier, because
+# both ask for low confidence. It was invisible rather than wrong.
+#
+# `\bapplicant\b` cannot match "applicants": the boundary it asks for falls
+# between "t" and "s", two word characters. Same for "interviews". The two
+# words beside them, `candidat\w+` and `recruit\w*`, had their suffixes.
+
+from inboxjobtracker.rules import JOB_CONTEXT
+
+
+def test_the_plurals_that_were_missing():
+    assert JOB_CONTEXT.search("more applicants than expected")
+    assert JOB_CONTEXT.search("our first round of interviews")
+    assert JOB_CONTEXT.search("the interviewer will call you")
+    assert JOB_CONTEXT.search("we are interviewing this week")
+
+
+def test_the_singulars_still_match():
+    assert JOB_CONTEXT.search("one applicant")
+    assert JOB_CONTEXT.search("your interview is confirmed")
+
+
+def test_the_real_rejection_passes_the_gate():
+    body = (
+        "Hi Michael,\n"
+        "I apologize for the delay in providing feedback. We had more "
+        "applicants than expected in our first round of interviews.\n"
+        "Unfortunately, we will not be able to move forward to next steps. "
+        "The team chose a couple others whom they would like to focus.\n"
+    )
+    assert JOB_CONTEXT.search(body)
+
+
+def test_it_is_still_a_gate():
+    """Widening it must not let ordinary mail through. None of these is about
+    a job, and a gate that passes everything is not a gate."""
+    for text in ("your parcel is out for delivery",
+                 "your statement is ready to view",
+                 "re: lunch on Thursday"):
+        assert not JOB_CONTEXT.search(text), text
+
+
+# --- another candidate's qualifications ------------------------------------
+
+ASANA_REJECTION = {
+    "subject": "Thank you for your interest in Asana!",
+    "from_address": "hetapatel@asana.com",
+    "from_name": "Heta Patel",
+    "body": (
+        "Hi Michael,\n\nThank you for taking the time to talk Monica me about "
+        "the Senior Product Security Engineer role at Asana. While we are "
+        "impressed with your background and experience, we have concluded "
+        "that another candidate's qualifications more closely align with our "
+        "hiring needs at this time.\n\nYou have our best wishes for success in "
+        "locating the career opportunity you deserve. We will keep your resume "
+        "on file for future openings. In the event of an appropriate position "
+        "becomes available, we will not hesitate to contact you.\n\nWe "
+        "appreciate your interest and time you've invested in our interviewing "
+        "process at Asana.\n\nBest Wishes,\nHeta"
+    ),
+}
+
+
+def test_another_candidates_qualifications_is_a_rejection():
+    """It was filed as a receipt: 6 for "keep your resume on file" and the
+    subject's "Thank you for your interest" did the rest."""
+    from inboxjobtracker.rules import classify
+    verdict = classify(dict(ASANA_REJECTION))
+    assert verdict["status"] == "Reject"
+    assert verdict["confidence"] == "high"
+

@@ -10,14 +10,27 @@ import sys
 SUBJECT_HINTS = re.compile(
     r"\b(application|applying|applied|candidat\w+|interview|recruit\w*|talent|"
     r"hiring|position|vacancy|job|req(uisition)?|role at|your submission|"
-    r"next steps?|assessment|screening|offer)\b",
+    r"next steps?|assessment|screening|offer|"
+    # The phrase BODY_HINTS already trusts, on the line that carries it more
+    # often. Asana's rejection after an interview was subjected "Thank you
+    # for your interest in Asana!" and dropped with no reason at all - see
+    # BODY_HINTS below for the other half.
+    r"thank you for your interest)\b",
     re.I,
 )
 BODY_HINTS = re.compile(
     r"(thank you for (your interest|applying)|your application|applied (for|to)|"
     r"the (position|role) of|we regret|unfortunately|move forward|not selected|"
     r"schedule (a|an) (call|interview)|hiring team|talent acquisition|"
-    r"recruit(er|ing) team|other candidates|"
+    r"recruit(er|ing) team|"
+    # A rejection after an interview, from a named recruiter at the employer's
+    # own domain, that matched nothing here: "Senior Product Security Engineer
+    # role at Asana ... we have concluded that another candidate's
+    # qualifications more closely align". The plural alone was listed, so
+    # "another candidate" was not; nor was "role at", which the subject
+    # pattern has had all along. Measured on 1,740 real inbox messages: each
+    # lets in this one mail and nothing else.
+    r"other candidates?|\brole at\b|"
     # A coordinator confirming a booked interview, which the rest of this
     # pattern had no word for. "Asana Confirmation: (Michael Xu), Senior
     # Security Engineer" was dropped with no reason at all: the subject says

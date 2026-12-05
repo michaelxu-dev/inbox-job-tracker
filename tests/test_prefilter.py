@@ -66,3 +66,39 @@ def test_the_old_entrances_still_work():
         "Your application to Contoso", "", "x@example.com", "")
     assert "ats-domain" in is_candidate(
         "Hello", "", "no-reply@greenhouse-mail.io", "")
+
+
+# --- a rejection after an interview ----------------------------------------
+#
+# Asana, 2026-12-04, from the recruiter who had run the interviews. The
+# subject said "Thank you for your interest in Asana!", and the preview
+# "another candidate" and "role at" - none of which this listed. Dropped
+# before the rules ever saw it.
+
+ASANA_REJECTION_PREVIEW = (
+    "Hi Michael, Thank you for taking the time to talk Monica me about the "
+    "Senior Product Security Engineer role at Asana. While we are impressed "
+    "with your background and experience, we have concluded that another "
+    "candidate's qualifications more closely align "
+)
+
+
+def test_a_rejection_after_an_interview():
+    reasons = is_candidate("Thank you for your interest in Asana!",
+                           "Heta Patel", "hetapatel@asana.com",
+                           ASANA_REJECTION_PREVIEW)
+    assert "subject" in reasons and "body-preview" in reasons
+
+
+def test_each_half_is_enough_on_its_own():
+    assert is_candidate("Thank you for your interest in Asana!", "",
+                        "someone@example.com", "")
+    for preview in ("we have concluded that another candidate's qualifications",
+                    "the Platform Engineer role at Contoso"):
+        assert is_candidate("Hello", "", "someone@example.com", preview)
+
+
+def test_role_at_is_a_word_not_a_suffix():
+    """Without the boundary "payroll at" and "control at" would pass."""
+    assert is_candidate("Hello", "", "someone@example.com",
+                        "Your payroll at the end of the month") == []

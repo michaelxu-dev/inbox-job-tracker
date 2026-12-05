@@ -108,6 +108,15 @@ REJECT_RULES = [
     (8, r"(mov(e|ing)|proceed(ing)?) forward with "
         r"(other |another |different |the other )?(candidates?|applicants?)\b"),
     (4, r"(other |)candidates whose (qualifications|experience|background|skills)"),
+    # The same comparison in the singular, with the reader's name left out of
+    # it: "we have concluded that another candidate's qualifications more
+    # closely align with our hiring needs". Asana's rejection after an
+    # interview scored 6 on "keep your resume on file" and nothing else, and
+    # was filed as a receipt on its subject, "Thank you for your interest".
+    # Somebody else's qualifications are only ever mentioned to a candidate
+    # to say why they were not chosen.
+    (8, r"\b(an)?other (candidate|applicant)s?'?s? "
+        r"(qualifications|experience|background|skills|profile)"),
     # "all the best" is the commonest form of it and the one that was missed.
     (4, r"wish you (all )?(the best|success|luck|well)"),
     # A sign-off that exists for one purpose. Nobody wishes you well in your
@@ -507,9 +516,17 @@ def explicit_round(text):
 # an anchor, precisely because that grant form has one.
 JOB_CONTEXT = re.compile(
     r"\b(job|career|employment|recruit\w*|hiring|talent acquisition|"
-    r"candidat\w+|applicant|resum[eé]|cv|cover letter|"
+    # Plurals, like `candidat\w+` and `recruit\w*` beside them. A rejection
+    # from Agiloft said "more applicants than expected in our first round of
+    # interviews" and matched none of this: `\bapplicant\b` cannot match
+    # "applicants", because the boundary it asks for falls between two word
+    # characters. The reject rules had already scored it 5 and this gate
+    # overruled them, so the mail was filed Unclear at HIGH confidence - which
+    # is the state nothing can reach: not the list, not the review queue, not
+    # either agent tier.
+    r"candidat\w+|applicant\w*|resum[eé]|cv|cover letter|"
     r"position|role|vacancy|opening|req(uisition)?\s*id|"
-    r"interview|screening|assessment|hiring manager|"
+    r"interview\w*|screening|assessment|hiring manager|"
     r"applied (for|to)|application (for|to)|your application (for|to|status)|"
     # "Thanks for applying", not only "Thank you for applying", and "we
     # received your application", which names no role and no stage and was the
