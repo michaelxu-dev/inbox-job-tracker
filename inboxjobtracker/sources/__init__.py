@@ -2,11 +2,11 @@
 downstream is identical no matter where the mail came from."""
 
 
-def fetch(cfg, days):
+def fetch(cfg, days, tracked=()):
     name = cfg.get("source", "demo")
     if name == "imap":
         from . import imap
-        return imap.fetch(cfg, days)
+        return imap.fetch(cfg, days, tracked)
     if name == "graph":
         try:
             from . import graph
@@ -18,7 +18,7 @@ def fetch(cfg, days):
                 'The "graph" source needs two extra packages (%s).\n'
                 '  pip install -e ".[graph]"     # or: pip install msal requests'
                 % exc.name)
-        return graph.fetch(cfg, days)
+        return graph.fetch(cfg, days, tracked)
     if name == "demo":
         from . import demo
         return demo.fetch(cfg, days)

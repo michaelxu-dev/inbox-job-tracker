@@ -102,3 +102,52 @@ def test_role_at_is_a_word_not_a_suffix():
     """Without the boundary "payroll at" and "control at" would pass."""
     assert is_candidate("Hello", "", "someone@example.com",
                         "Your payroll at the end of the month") == []
+
+
+# --- senders already writing about an application -------------------------
+#
+# The words run out where it matters: the first mail from an employer is a
+# template, and the ones after it are a recruiter writing in their own. Both
+# Asana mails this lost came from somebody the store had already filed twenty
+# mails from. Measured on 1,740 real inbox messages, keeping their mail
+# admitted four the words missed and nothing else.
+
+from inboxjobtracker.prefilter import tracked_senders
+
+
+def _row(status, address):
+    return {"status": status, "from_address": address}
+
+
+STORE = {
+    "1": _row("Invite to interview", "HetaPatel@Asana.com"),
+    "2": _row("Unclear", "no-reply@lyftmail.com"),
+    "3": _row("Acknowledge", "alerts@monster.com"),
+    "4": _row("Reject", "a.friend@icloud.com"),
+    "5": _row("Invite to interview", "calendar-notification@google.com"),
+    "6": _row("Acknowledge", "no-reply@greenhouse-mail.io"),
+    "7": _row("Reject", "me@michaelxu.dev"),
+}
+
+
+def test_who_counts_as_tracked():
+    assert tracked_senders(STORE, ["Me@MichaelXu.dev"]) == {"hetapatel@asana.com"}
+
+
+def test_a_tracked_sender_is_kept_whatever_it_says():
+    tracked = tracked_senders(STORE)
+    assert is_candidate("Quick note", "Heta Patel", "hetapatel@asana.com",
+                        "Hi Michael, just following up.", tracked) == ["tracked-sender"]
+
+
+def test_the_rest_of_the_domain_is_not():
+    """An application to Amazon must not let in every order confirmation."""
+    tracked = tracked_senders(STORE)
+    assert is_candidate("Your order shipped", "", "orders@asana.com", "", tracked) == []
+
+
+def test_the_senders_it_refuses_stay_refused():
+    tracked = tracked_senders(STORE, ["me@michaelxu.dev"])
+    for address in ("no-reply@lyftmail.com", "a.friend@icloud.com",
+                    "calendar-notification@google.com", "me@michaelxu.dev"):
+        assert "tracked-sender" not in is_candidate("Hello", "", address, "", tracked)

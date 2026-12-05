@@ -166,7 +166,7 @@ def _search_link(host, user):
     return link
 
 
-def fetch(cfg, days):
+def fetch(cfg, days, tracked=()):
     # Named per account, so a second IMAP mailbox does not have to overwrite
     # the first one's password to be read.
     var = cfg.get("password_env") or "IMAP_PASSWORD"
@@ -233,7 +233,8 @@ def fetch(cfg, days):
                     # <style> block lives, and raw CSS matches nothing.
                     reasons = is_candidate(
                         subject, name, address,
-                        _html_to_text(_decode_preview(got["preview"]))[:600])
+                        _html_to_text(_decode_preview(got["preview"]))[:600],
+                        tracked)
                     if reasons:
                         wanted.append((num, message_id, subject, name, address,
                                        head.get("Date"), reasons))

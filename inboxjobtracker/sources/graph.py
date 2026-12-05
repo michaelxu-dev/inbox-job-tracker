@@ -84,7 +84,7 @@ def fetch_body(msg_id, token, limit):
     return body.strip()[:limit]
 
 
-def fetch(cfg, days):
+def fetch(cfg, days, tracked=()):
     token = get_token(cfg)
 
     since = dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=days)
@@ -101,7 +101,7 @@ def fetch(cfg, days):
             seen.add(msg["id"])
             name, addr = addr_of(msg)
             reasons = is_candidate(
-                msg.get("subject"), name, addr, msg.get("bodyPreview")
+                msg.get("subject"), name, addr, msg.get("bodyPreview"), tracked
             )
             if not reasons:
                 continue

@@ -6,6 +6,7 @@ import sys
 
 from . import __version__, config, html as html_mod, judge as judge_mod, report, rules, sources
 from . import store as store_mod
+from .prefilter import tracked_senders
 
 FILES = ("candidates.json", "store.json", "review_queue.json",
          "decisions.json", "applications.csv", "applications.html")
@@ -25,7 +26,11 @@ def _paths(cfg):
 
 def cmd_fetch(cfg, args):
     days = args.days or int(cfg["lookback_days"])
-    candidates, scanned = sources.fetch(cfg, days)
+    # Who is already writing about an application, from what the store holds.
+    # See prefilter.tracked_senders.
+    store = store_mod.load(_paths(cfg)["store.json"])
+    tracked = tracked_senders(store, cfg.get("own_addresses", []))
+    candidates, scanned = sources.fetch(cfg, days, tracked)
     path = _paths(cfg)["candidates.json"]
     with open(path, "w", encoding="utf-8") as fh:
         json.dump({"scanned": scanned, "candidates": candidates}, fh,
